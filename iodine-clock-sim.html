@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iodine clock lab simulation</title>
+<meta name="claude:search" content="An interactive iodine clock reaction lab for chemistry students. Students put on safety gear, watch three demonstration runs, choose two potassium iodate volumes, pour Solution B into Solution A and stop a timer when the mixture flashes blue-black, then predict the volume for a 25-second reaction. Data fills a table and two live graphs: 1/time vs volume with a best-fit line, and time vs volume. A virtual kinetics lab, like a reaction-rate clock experiment.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c0f2b);--ink:light-dark(#141733,#eef0ff);--mute:light-dark(#575c7e,#a9addb);--band:#1b2582;--card:light-dark(#f4f6fc,#151a44);--line:light-dark(#d3d8ea,#2d3470);--glass:light-dark(#eef7fb,#1a2150);--acc:#ff5a36;--ok:light-dark(#0b7d55,#4fd6a2);--bad:light-dark(#c4321a,#ff8a70);--blue:#141a5e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}
+h1{font-size:clamp(28px,5vw,44px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:22px;margin-bottom:8px}
+h3{font-size:17px;margin-bottom:6px}
+p{margin:0 0 10px}
+header{background:var(--band);color:#fff;padding:26px 16px 0}
+header .in{max-width:1240px;margin:0 auto}
+header p{color:#d8dcff;max-width:70ch;margin-top:8px}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin-top:18px}
+nav button{background:transparent;color:#d8dcff;border:0;border-radius:10px 10px 0 0;padding:12px 16px;font:600 15px system-ui,sans-serif;min-height:44px;cursor:pointer}
+nav button[aria-current=true]{background:var(--bg);color:var(--ink)}
+nav button:disabled{opacity:.45;cursor:not-allowed}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.bench{background:var(--glass);border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.bench svg{display:block;width:100%;height:auto}
+.timer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;background:var(--card);border-top:1px solid var(--line)}
+.clock{font:700 40px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.clock small{font-size:18px;color:var(--mute)}
+.status{color:var(--mute);font-size:15px;min-height:1.5em;padding:10px 16px 14px;background:var(--card)}
+button.b{background:var(--band);color:#fff;border:0;border-radius:10px;padding:10px 16px;min-height:44px;font:600 15px system-ui,sans-serif;cursor:pointer}
+button.b.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button.b.stop{background:var(--acc);font-size:17px;padding:12px 22px}
+button.b:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+input[type=number],select{font-size:16px;padding:9px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;width:8.5em}
+ul.checks{list-style:none;padding:0;margin:8px 0}
+ul.checks li{padding:2px 0;font-size:15px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.runs{display:grid;gap:8px;margin-top:10px}
+.runbtn{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:start;width:100%}
+.recipe{font-size:14px;color:var(--mute);margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+tr.cur td{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.charts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+@media(max-width:860px){.charts{grid-template-columns:minmax(0,1fr)}}
+.chart svg{width:100%;height:300px;display:block}
+.eq{font-size:14px;color:var(--mute);margin-top:6px;min-height:1.4em}
+.big{font-size:36px;font-weight:800;line-height:1}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);font-size:13px;font-weight:600}
+.gate{max-width:760px;margin:10px auto}
+.gate label{display:flex;gap:12px;align-items:center;font-size:17px;padding:10px 0;min-height:44px;cursor:pointer}
+.gate input{width:22px;height:22px;accent-color:var(--band)}
+.haz{border-left:4px solid var(--acc);padding:8px 12px;margin:12px 0;background:color-mix(in srgb,var(--acc) 8%,transparent);border-radius:0 8px 8px 0}
+.note{font-size:13px;color:var(--mute)}
+.foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:20px}
+textarea{width:100%;font:13px ui-monospace,monospace;margin-top:8px}
+[hidden]{display:none!important}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>Iodine clock lab</h1>
+<p>Watch the iodine clock reaction, measure how the amount of 0.1 M KIO₃ changes the time until the solution flashes blue, and use your graph to make the clock ring in exactly 25 seconds.</p>
+<nav id="nav">
+<button data-s="safety">Safety</button>
+<button data-s="demo">Demonstration</button>
+<button data-s="trials">Your trials</button>
+<button data-s="challenge">Challenge run</button>
+</nav>
+</div></header>
+
+<main>
+<section id="safety" class="gate card" hidden>
+<h2>Put on your protective equipment</h2>
+<p>You must wear all three for the whole lab before you can start.</p>
+<label><input type="checkbox" class="ppe"> Chemical splash goggles</label>
+<label><input type="checkbox" class="ppe"> Chemical-resistant gloves</label>
+<label><input type="checkbox" class="ppe"> Chemical-resistant apron</label>
+<div class="haz"><strong>Hazards.</strong> KIO₃ solution is moderately toxic if swallowed and irritates body tissue. Na₂S₂O₅ solution irritates skin and eyes. Avoid contact with eyes and skin, and tell your teacher right away about any spill.</div>
+<button class="b" id="enter" disabled>Enter the lab</button>
+</section>
+
+<section id="lab" hidden>
+<div class="grid">
+<div>
+<div class="bench">
+<svg id="bench" viewBox="0 0 420 300" role="img" aria-label="Lab bench with Solution B beaker and Solution A beaker">
+<defs><clipPath id="clipA"><path d="M182 60 L182 262 Q182 268 188 268 L322 268 Q328 268 328 262 L328 60Z"/></clipPath>
+<clipPath id="clipB"><path d="M42 150 L42 262 Q42 268 48 268 L122 268 Q128 268 128 262 L128 150Z"/></clipPath></defs>
+<rect x="0" y="270" width="420" height="30" fill="currentColor" opacity=".08"/>
+<rect id="stream" x="198" y="60" width="5" height="0" fill="#e9eef5" opacity=".9"/>
+<g id="A">
+<rect id="liqA" x="180" y="270" width="150" height="0" fill="#dcecf7" clip-path="url(#clipA)" style="transition:fill .25s"/>
+<path d="M174 56 L180 60 L180 262 Q180 270 188 270 L322 270 Q330 270 330 262 L330 60 L336 56" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" opacity=".7"/>
+<g id="gradA" font-size="10" fill="currentColor" opacity=".55"></g>
+<text id="labA" x="255" y="292" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor"></text>
+</g>
+<g id="B">
+<rect id="liqB" x="40" y="270" width="90" height="0" fill="#f1f1ee" clip-path="url(#clipB)"/>
+<path d="M36 146 L40 150 L40 262 Q40 270 48 270 L122 270 Q130 270 130 262 L130 150 L134 146" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" opacity=".7"/>
+<g id="gradB" font-size="9" fill="currentColor" opacity=".55"></g>
+<text id="labB" x="85" y="292" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor"></text>
+</g>
+</svg>
+<div class="timer">
+<div class="clock" id="clock">0.0 <small>s</small></div>
+<div class="row">
+<label class="f">Speed<select id="speed"><option value="1">1× real time</option><option value="2">2×</option><option value="5">5×</option></select></label>
+<button class="b" id="pour" disabled>Pour B into A</button>
+<button class="b stop" id="stopBtn" hidden>Stop timer</button>
+</div>
+</div>
+<div class="status" id="status" aria-live="polite">Choose a run to set up the beakers.</div>
+</div>
+<p class="recipe">Solution B, the same every run: 5 mL of 0.2 M Na₂S₂O₅ + 15 mL starch solution + 20 mL water (40 mL). Solution A: your volume of 0.1 M KIO₃ plus water to make 100 mL.</p>
+</div>
+
+<div>
+<div class="card" id="panel"></div>
+<div class="card" style="margin-top:20px">
+<h3>Data table</h3>
+<div class="scroll"><table id="tbl"><thead><tr><th>Run</th><th>KIO₃ (mL)</th><th>Water (mL)</th><th>Time (s)</th><th>1/time (s⁻¹)</th></tr></thead><tbody></tbody></table></div>
+<p class="note" style="margin-top:8px">Runs 1 to 3 are the teacher demonstration (Table 1). Runs 4, 5 and C are your group's (Table 2). Times are recorded to the nearest second.</p>
+</div>
+</div>
+</div>
+
+<div class="charts">
+<div class="card chart"><h3>Graph 1. 1/time vs. volume of 0.1 M KIO₃</h3><svg id="g1" aria-label="Graph of 1 over time versus KIO3 volume"></svg><div class="eq" id="eq1"></div></div>
+<div class="card chart"><h3>Graph 2. Reaction time vs. volume of 0.1 M KIO₃</h3><svg id="g2" aria-label="Graph of reaction time versus KIO3 volume"></svg><div class="eq" id="eq2"></div></div>
+</div>
+
+<div class="foot">
+<div class="row"><button class="b alt" id="copy">Copy data</button><span class="note" id="copied"></span></div>
+<button class="b alt" id="reset">Start over with a new lab bench</button>
+</div>
+<textarea id="csv" rows="8" hidden readonly></textarea>
+</section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const KEY='iodineClockSim.v1';
+const DEMO=[['1',12.5],['2',25],['3',50]];
+const roll=()=>1300+Math.random()*150;
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.K)S={K:roll(),ppe:false,runs:{},tv:['',''],cv:'',step:'safety',clean:false};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const fmt=(x,d)=>Number.isFinite(x)?x.toFixed(d):'—';
+const vstr=v=>String(+(+v).toFixed(1));
+
+/* ---------- graduations ---------- */
+{
+let g='';for(const m of [50,100,150,200,250]){const y=270-m*0.8;g+=`<line x1="182" x2="196" y1="${y}" y2="${y}" stroke="currentColor"/><text x="200" y="${y+3.5}">${m}</text>`}
+$('#gradA').innerHTML=g;
+g='';for(const m of [20,40,60,80,100]){const y=270-m*1.2;g+=`<line x1="42" x2="54" y1="${y}" y2="${y}" stroke="currentColor"/><text x="57" y="${y+3}">${m}</text>`}
+$('#gradB').innerHTML=g;
+}
+
+/* ---------- navigation ---------- */
+const demoDone=()=>DEMO.every(([id])=>S.runs[id]);
+const trialsDone=()=>S.runs['4']&&S.runs['5'];
+function go(step){
+  if(!S.ppe)step='safety';
+  S.step=step;save();
+  $('#safety').hidden=step!=='safety';
+  $('#lab').hidden=step==='safety';
+  for(const b of document.querySelectorAll('#nav button')){
+    b.setAttribute('aria-current',b.dataset.s===step);
+    b.disabled=(b.dataset.s!=='safety'&&!S.ppe);
+  }
+  renderPanel();renderTable();draw();
+}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled&&!busy())go(b.dataset.s)});
+
+/* ---------- safety gate ---------- */
+const ppe=[...document.querySelectorAll('.ppe')];
+for(const c of ppe){c.checked=S.ppe;c.addEventListener('change',()=>{$('#enter').disabled=!ppe.every(x=>x.checked)})}
+$('#enter').disabled=!S.ppe;
+$('#enter').addEventListener('click',()=>{S.ppe=true;go('demo')});
+
+/* ---------- trial validation ---------- */
+function checkTrials(a,b){
+  const ok=v=>v!==''&&Number.isFinite(+v);
+  const r=[];
+  const both=ok(a)&&ok(b);
+  r.push(['Both volumes are between 40 and 75 mL',both&&+a>=40&&+a<=75&&+b>=40&&+b<=75]);
+  r.push(['At least 10 mL apart',both&&Math.abs(a-b)>=10]);
+  r.push(['Different from the demo volumes (12.5, 25, 50 mL)',both&&![a,b].some(v=>[12.5,25,50].includes(+v))]);
+  return r;
+}
+
+/* ---------- side panel ---------- */
+function runRow(id,vol,label){
+  const r=S.runs[id];
+  return `<button class="b ${r?'alt':''} runbtn" data-run="${id}" data-vol="${vol}" ${r||busy()?'disabled':''}><span>${label}</span><span>${r?r.time+' s':'Set up'}</span></button>`;
+}
+function renderPanel(){
+  const p=$('#panel');let h='';
+  if(S.step==='demo'){
+    h=`<h2>Teacher demonstration</h2><p>Your teacher runs three demonstrations with 12.5, 25 and 50 mL of 0.1 M KIO₃, each diluted to 100 mL. The teacher times each one. Set up each run and pour.</p><div class="runs">${DEMO.map(([id,v])=>runRow(id,v,`Run ${id} · ${vstr(v)} mL KIO₃`)).join('')}</div>`;
+    if(demoDone())h+=`<p style="margin-top:12px"><span class="pill">Demonstration complete</span></p><button class="b" data-go="trials">Go to your trials</button>`;
+  }else if(S.step==='trials'){
+    const [a,b]=S.tv;const locked=S.runs['4']||S.runs['5'];
+    const chk=checkTrials(a,b);const valid=chk.every(c=>c[1]);
+    h=`<h2>Your trials</h2><p>Choose two trial volumes between 40 and 75 mL, at least 10 mL apart and different from the demonstration volumes. You pour and you stop the timer, so press Stop the instant you see blue.</p>
+    <div class="row"><label class="f">Trial 4 KIO₃ (mL)<input type="number" id="t4" min="40" max="75" step="0.5" value="${a}" ${locked?'disabled':''}></label>
+    <label class="f">Trial 5 KIO₃ (mL)<input type="number" id="t5" min="40" max="75" step="0.5" value="${b}" ${locked?'disabled':''}></label></div>
+    <ul class="checks">${chk.map(([t,o])=>`<li class="${o?'ok':'bad'}">${o?'✓':'✗'} ${t}</li>`).join('')}</ul>
+    ${valid?`<div class="runs">${runRow('4',a,`Trial 4 · ${vstr(a)} mL KIO₃ + ${vstr(100-a)} mL water`)}${runRow('5',b,`Trial 5 · ${vstr(b)} mL KIO₃ + ${vstr(100-b)} mL water`)}</div>`:''}
+    <p class="note" style="margin-top:10px">Tip: use 1× speed for your own trials. At higher speed your reaction time is multiplied too.</p>`;
+    if(!demoDone())h+=`<p class="note bad">Finish the demonstration runs first so you have all five points for Graph 1.</p>`;
+    if(trialsDone())h+=`<p style="margin-top:12px"><span class="pill">Trials complete</span></p><p>Use Graph 1 to find the KIO₃ volume for a 25-second reaction, then go to the challenge run.</p><button class="b" data-go="challenge">Go to the challenge run</button>`;
+  }else if(S.step==='challenge'){
+    const c=S.runs['C'];
+    if(!demoDone()||!trialsDone()){h=`<h2>Challenge run</h2><p>Finish the demonstration and both trials first. Your prediction comes from the best-fit line on Graph 1.</p>`}
+    else{
+      const v=S.cv;const okv=v!==''&&+v>=5&&+v<=100;
+      h=`<h2>Challenge run</h2><p>Use Graph 1 or its line equation to find the KIO₃ volume that should give a 25-second reaction. Your teacher times this run.</p>
+      <div class="row"><label class="f">Predicted KIO₃ (mL)<input type="number" id="cv" min="5" max="100" step="0.1" value="${v}" ${c?'disabled':''}></label>
+      <div class="note">${okv?`Water to make 100 mL: ${vstr(100-v)} mL`:'Enter a volume from 5 to 100 mL'}</div></div>
+      ${okv?`<div class="runs">${runRow('C',v,`Challenge · ${vstr(v)} mL KIO₃`)}</div>`:''}`;
+      if(c){
+        const pd=Math.abs(c.time-25)/25*100;
+        h+=`<div class="row" style="margin-top:16px;gap:28px"><div><div class="note">Actual time</div><div class="big">${c.time} s</div></div><div><div class="note">Percent difference from 25 s</div><div class="big" style="color:${pd<=8?'var(--ok)':'var(--acc)'}">${fmt(pd,1)}%</div></div></div>
+        <p class="note" style="margin-top:8px">|${c.time} − 25| ÷ 25 × 100</p>
+        <h3 style="margin-top:16px">Clean up</h3>
+        <label class="row" style="min-height:44px;flex-wrap:nowrap"><input type="checkbox" id="clean" ${S.clean?'checked':''} style="width:22px;height:22px"> Poured all solutions into the waste container, rinsed glassware, wiped the bench and returned materials</label>
+        ${S.clean?'<p><span class="pill">Lab complete</span></p>':''}`;
+      }
+    }
+  }
+  p.innerHTML=h;
+  const t4=$('#t4'),t5=$('#t5'),cv=$('#cv');
+  for(const [el,i] of [[t4,0],[t5,1]])if(el)el.addEventListener('change',()=>{S.tv[i]=el.value;save();renderPanel()});
+  if(cv)cv.addEventListener('change',()=>{S.cv=cv.value;save();renderPanel()});
+  const cl=$('#clean');if(cl)cl.addEventListener('change',()=>{S.clean=cl.checked;save();renderPanel()});
+}
+$('#panel').addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
+  const b=e.target.closest('[data-run]');if(b&&!b.disabled)setup(b.dataset.run,+b.dataset.vol);
+});
+
+/* ---------- bench ---------- */
+let cur=null,raf=0;
+const busy=()=>cur&&(cur.phase==='pouring'||cur.phase==='running');
+const tB=d=>`translate(${70*d},${-90*d}) rotate(${110*d},130,150)`;
+function setLiquid(a,b){
+  $('#liqA').setAttribute('y',270-a*0.8);$('#liqA').setAttribute('height',a*0.8);
+  $('#liqB').setAttribute('y',270-b*1.2);$('#liqB').setAttribute('height',b*1.2);
+}
+function setup(id,vol){
+  cancelAnimationFrame(raf);
+  cur={id,vol,mode:(id==='4'||id==='5')?'student':'auto',phase:'ready',t:0};
+  $('#B').setAttribute('transform','');$('#stream').setAttribute('height',0);
+  $('#liqA').style.fill='#dcecf7';$('#liqB').style.fill='#f1f1ee';
+  setLiquid(100,40);
+  $('#labA').textContent=`A${id==='C'?'C':id} · 250 mL`;$('#labB').textContent=`B${id==='C'?'C':id} · 100 mL`;
+  $('#clock').innerHTML='0.0 <small>s</small>';
+  $('#pour').disabled=false;$('#stopBtn').hidden=true;
+  status(`Beaker A${id==='C'?'C':id}: ${vstr(vol)} mL of 0.1 M KIO₃ + ${vstr(100-vol)} mL water. Beaker B: 40 mL of Solution B. ${cur.mode==='student'?'Be ready to stop the timer.':'Your teacher will time this run.'}`);
+  renderPanel();
+}
+function status(t){$('#status').textContent=t}
+$('#pour').addEventListener('click',()=>{
+  if(!cur||cur.phase!=='ready')return;
+  cur.phase='pouring';cur.tBlue=S.K/cur.vol/(1+0.025*gauss());cur.t=0;cur.false=0;
+  $('#pour').disabled=true;
+  if(cur.mode==='student')$('#stopBtn').hidden=false;
+  status('Pouring Solution B into Solution A. Timing has started.');
+  renderPanel();
+  let last=performance.now();const p0=last;
+  const loop=now=>{
+    const dt=(now-last)/1000;last=now;
+    cur.t+=dt*(+$('#speed').value);
+    const pd=Math.min(1,(now-p0)/1400);
+    if(cur.phase==='pouring'){
+      const e=pd<.5?2*pd*pd:1-((-2*pd+2)**2)/2;
+      $('#B').setAttribute('transform',tB(Math.min(1,e*1.4)));
+      const f=Math.max(0,(e-.45)/.55);
+      setLiquid(100+40*f,40*(1-f));
+      $('#stream').setAttribute('height',f>0&&f<1?Math.max(0,270-(100+40*f)*0.8-60):0);
+      if(pd>=1){cur.phase='running';$('#B').setAttribute('transform','');setLiquid(140,0);$('#stream').setAttribute('height',0);$('#liqA').style.fill='#e4ecef';
+        status(cur.mode==='student'?'Watch the solution. Stop the timer the instant it turns blue.':'The teacher is watching the solution.');}
+    }
+    if(cur.t>=cur.tBlue&&!cur.blue){cur.blue=true;$('#liqA').style.fill='#141a5e'}
+    const shown=cur.mode==='auto'?Math.min(cur.t,cur.tBlue):cur.t;
+    $('#clock').innerHTML=`${shown.toFixed(1)} <small>s</small>`;
+    if(cur.mode==='auto'&&cur.t>=cur.tBlue+0.8){finish(Math.round(cur.tBlue),'The teacher stopped the timer at the first blue.');return}
+    if(cur.mode==='student'&&cur.t>=cur.tBlue+30){finish(Math.round(cur.t),'The timer ran 30 s past the color change before it was stopped. Your recorded time is much too long.');return}
+    raf=requestAnimationFrame(loop);
+  };
+  raf=requestAnimationFrame(loop);
+});
+$('#stopBtn').addEventListener('click',()=>{
+  if(!busy())return;
+  if(cur.t<cur.tBlue){cur.false++;status('Not blue yet. The timer is still running, keep watching.');return}
+  finish(Math.round(cur.t),'Timer stopped.');
+});
+function finish(time,msg){
+  cancelAnimationFrame(raf);
+  cur.phase='done';$('#stopBtn').hidden=true;
+  $('#clock').innerHTML=`${(cur.mode==='auto'?cur.tBlue:cur.t).toFixed(1)} <small>s</small>`;
+  S.runs[cur.id]={vol:cur.vol,time};save();
+  status(`${msg} Recorded ${time} s for ${cur.id==='C'?'the challenge run':'run '+cur.id}.`);
+  renderPanel();renderTable();draw();
+}
+
+/* ---------- table ---------- */
+function renderTable(){
+  const ids=['1','2','3','4','5','C'];
+  const vols={'1':12.5,'2':25,'3':50,'4':S.tv[0],'5':S.tv[1],'C':S.cv};
+  $('#tbl tbody').innerHTML=ids.map(id=>{
+    const r=S.runs[id];const v=r?r.vol:vols[id];const has=v!==''&&v!=null&&Number.isFinite(+v);
+    return `<tr class="${cur&&cur.id===id&&cur.phase!=='done'?'cur':''}"><td>${id==='C'?'C (challenge)':id+(+id<=3?' (demo)':'')}</td><td>${has?vstr(v):'—'}</td><td>${has?vstr(100-v):'—'}</td><td>${r?r.time:'—'}</td><td>${r?fmt(1/r.time,4):'—'}</td></tr>`;
+  }).join('');
+}
+
+/* ---------- fit and charts ---------- */
+function pts(){return ['1','2','3','4','5'].filter(i=>S.runs[i]).map(i=>({x:+S.runs[i].vol,t:S.runs[i].time,id:i}))}
+function fit(p){
+  if(p.length<2)return null;
+  const n=p.length,xs=p.map(q=>q.x),ys=p.map(q=>1/q.t);
+  const mx=xs.reduce((a,b)=>a+b)/n,my=ys.reduce((a,b)=>a+b)/n;
+  let sxy=0,sxx=0,syy=0;for(let i=0;i<n;i++){sxy+=(xs[i]-mx)*(ys[i]-my);sxx+=(xs[i]-mx)**2;syy+=(ys[i]-my)**2}
+  if(!sxx)return null;const m=sxy/sxx,b=my-m*mx;
+  return {m,b,r2:syy?sxy*sxy/(sxx*syy):1};
+}
+function nice(max){const raw=max/5,p=10**Math.floor(Math.log10(raw)),f=raw/p;const s=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;return {step:s,top:Math.ceil(max/s)*s}}
+function chart(svg,o){
+  const W=svg.clientWidth||400,H=300,L=62,R=14,T=14,B=46;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const xa=nice(o.xmax),ya=nice(o.ymax);
+  const X=v=>L+(W-L-R)*v/xa.top,Y=v=>H-B-(H-T-B)*v/ya.top;
+  let h='';
+  for(let v=0;v<=ya.top+1e-9;v+=ya.step){h+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".7">${o.fy(v)}</text>`}
+  for(let v=0;v<=xa.top+1e-9;v+=xa.step){h+=`<text x="${X(v)}" y="${H-B+17}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">${+v.toFixed(1)}</text>`}
+  h+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="currentColor" opacity=".6"/><line x1="${L}" x2="${L}" y1="${T}" y2="${H-B}" stroke="currentColor" opacity=".6"/>`;
+  h+=`<text x="${(L+W-R)/2}" y="${H-8}" text-anchor="middle" font-size="13" fill="currentColor">Volume of 0.1 M KIO₃ (mL)</text>`;
+  h+=`<text transform="translate(14,${(T+H-B)/2}) rotate(-90)" text-anchor="middle" font-size="13" fill="currentColor">${o.ylab}</text>`;
+  if(o.hline!=null&&o.hline<=ya.top)h+=`<line x1="${L}" x2="${W-R}" y1="${Y(o.hline)}" y2="${Y(o.hline)}" stroke="var(--acc)" stroke-dasharray="5 4"/><text x="${W-R-4}" y="${Y(o.hline)-5}" text-anchor="end" font-size="12" fill="var(--acc)">${o.hlab}</text>`;
+  if(o.line){let d='';const N=80;for(let i=0;i<=N;i++){const x=xa.top*i/N,y=o.line(x);if(y==null||!Number.isFinite(y)||y<0||y>ya.top){continue}d+=(d?'L':'M')+X(x).toFixed(1)+' '+Y(y).toFixed(1)}if(d)h+=`<path d="${d}" fill="none" stroke="var(--band)" stroke-width="2" style="stroke:light-dark(#1b2582,#8f9cff)"/>`}
+  for(const q of o.pts)h+=`<circle cx="${X(q.x)}" cy="${Y(q.y)}" r="5.5" fill="light-dark(#1b2582,#8f9cff)" style="fill:light-dark(#1b2582,#8f9cff)"/>`;
+  if(o.c){const cx=X(o.c.x),cy=Y(o.c.y);h+=`<path d="M${cx} ${cy-8}L${cx+8} ${cy}L${cx} ${cy+8}L${cx-8} ${cy}Z" fill="var(--acc)"/><text x="${cx+11}" y="${cy-8}" font-size="12" fill="var(--acc)">C</text>`}
+  svg.innerHTML=h;
+}
+function draw(){
+  if($('#lab').hidden)return;
+  const p=pts(),F=fit(p),c=S.runs['C'];
+  const xs=p.map(q=>q.x).concat(c?[+c.vol]:[]);
+  const xmax=Math.max(80,...xs)*1.05;
+  const iy=p.map(q=>1/q.t).concat(c?[1/c.time]:[]);
+  const ty=p.map(q=>q.t).concat(c?[c.time]:[]);
+  const show=S.step==='challenge'||trialsDone();
+  chart($('#g1'),{xmax,ymax:Math.max(0.05,...iy)*1.1,ylab:'1/time (s⁻¹)',fy:v=>v.toFixed(3).replace(/0+$/,'').replace(/\.$/,''),pts:p.map(q=>({x:q.x,y:1/q.t})),line:F?x=>F.m*x+F.b:null,c:c?{x:+c.vol,y:1/c.time}:null,hline:show?0.04:null,hlab:'1/25 s'});
+  chart($('#g2'),{xmax,ymax:Math.max(60,...ty)*1.1,ylab:'Reaction time (s)',fy:v=>String(+v.toFixed(1)),pts:p.map(q=>({x:q.x,y:q.t})),line:F?x=>{const r=F.m*x+F.b;return r>0?1/r:null}:null,c:c?{x:+c.vol,y:c.time}:null,hline:show?25:null,hlab:'25 s'});
+  $('#eq1').textContent=F?`Best-fit line: 1/time = ${F.m.toPrecision(3)}·V ${F.b<0?'−':'+'} ${Math.abs(F.b).toPrecision(3)}   (R² = ${F.r2.toFixed(4)}, ${p.length} points)`:'The best-fit line appears once two runs are recorded.';
+  $('#eq2').textContent=F?'Curve: time = 1 ÷ (best-fit line from Graph 1).':'';
+}
+const ro=new ResizeObserver(()=>draw());ro.observe($('#g1'));
+
+/* ---------- copy and reset ---------- */
+$('#copy').addEventListener('click',async()=>{
+  const rows=[['Run','KIO3 (mL)','Water (mL)','Time (s)','1/time (1/s)']];
+  for(const id of ['1','2','3','4','5','C']){const r=S.runs[id];if(r)rows.push([id,vstr(r.vol),vstr(100-r.vol),r.time,(1/r.time).toFixed(5)])}
+  const t=rows.map(r=>r.join(',')).join('\n');
+  try{await navigator.clipboard.writeText(t);$('#copied').textContent='Copied. Paste it into a spreadsheet or Desmos.'}
+  catch(e){const a=$('#csv');a.hidden=false;a.value=t;a.select();$('#copied').textContent='Select the text below and copy it.'}
+});
+let armed=false;
+$('#reset').addEventListener('click',()=>{
+  if(busy())return;
+  if(!armed){armed=true;$('#reset').textContent='Click again to erase all data';setTimeout(()=>{armed=false;$('#reset').textContent='Start over with a new lab bench'},4000);return}
+  S={K:roll(),ppe:S.ppe,runs:{},tv:['',''],cv:'',step:'demo',clean:false};save();
+  cur=null;armed=false;$('#reset').textContent='Start over with a new lab bench';
+  setLiquid(0,0);$('#labA').textContent='';$('#labB').textContent='';$('#pour').disabled=true;$('#stopBtn').hidden=true;$('#clock').innerHTML='0.0 <small>s</small>';
+  status('New lab bench ready. The reaction will behave a little differently this time.');
+  go('demo');
+});
+
+setLiquid(0,0);
+go(S.step||'safety');
+}
+</script>
+</body>
+</html>
